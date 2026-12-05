@@ -95,6 +95,17 @@ final class Strings {
             case "TOML 配置应为 1–64 KB": return "TOML profile must be 1–64 KB";
             case "删除失败": return "Delete failed";
             case "frpc 校验失败，请检查 TOML 格式和必填字段": return "frpc validation failed. Check TOML syntax and required fields";
+            case "隧道": return "Tunnel";
+            case "配置": return "Profiles";
+            case "日志": return "Logs";
+            case "设置": return "Settings";
+            case "运行中": return "Running";
+            case "点击停止": return "Tap to stop";
+            case "点击启动": return "Tap to start";
+            case "请稍候": return "Please wait";
+            case "首次启动设置": return "First-time setup";
+            case "检查权限，确保隧道稳定运行。": return "Review permissions for reliable tunnel operation.";
+            case "完成设置": return "Finish setup";
             default: return chinese;
         }
     }
