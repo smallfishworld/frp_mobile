@@ -1,0 +1,27 @@
+name: Android test APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Build and verify
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          mkdir -p "$RUNNER_TEMP/frp-sdk/android-35"
+          ln -s "$ANDROID_HOME/platforms/android-35/android.jar" "$RUNNER_TEMP/frp-sdk/android-35/android.jar"
+          FRPC_ANDROID_SDK="$RUNNER_TEMP/frp-sdk" FRPC_ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0" bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FRP-Mobile-arm64-test
+          path: dist/FRP-Mobile-arm64.apk
