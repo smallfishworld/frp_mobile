@@ -14,13 +14,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Build and verify
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0"
           mkdir -p "$RUNNER_TEMP/frp-sdk/android-35"
-          ln -s "$ANDROID_HOME/platforms/android-35/android.jar" "$RUNNER_TEMP/frp-sdk/android-35/android.jar"
-          FRPC_ANDROID_SDK="$RUNNER_TEMP/frp-sdk" FRPC_ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0" bash build.sh
+          ln -s "$SDK_ROOT/platforms/android-35/android.jar" "$RUNNER_TEMP/frp-sdk/android-35/android.jar"
+          FRPC_ANDROID_SDK="$RUNNER_TEMP/frp-sdk" FRPC_ANDROID_BUILD_TOOLS="$SDK_ROOT/build-tools/35.0.0" bash build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: FRP-Mobile-arm64-test
