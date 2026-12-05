@@ -34,19 +34,22 @@ public final class MainActivity extends Activity {
     private static final int NOTIFICATIONS = 12;
     private static final int LOCAL_NETWORK = 13;
     private static final String LOCAL_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK";
-    private static final int BG = Color.rgb(12, 20, 24);
-    private static final int CARD = Color.rgb(24, 35, 40);
+    private static final int BG = Color.rgb(13, 23, 28);
+    private static final int CARD = Color.rgb(25, 37, 43);
     private static final int CARD_ALT = Color.rgb(30, 43, 48);
     private static final int SECONDARY_BUTTON = Color.rgb(54, 77, 78);
-    private static final int INK = Color.rgb(234, 247, 243);
-    private static final int SUBTLE = Color.rgb(156, 187, 182);
-    private static final int MINT = Color.rgb(110, 230, 188);
+    private static final int INK = Color.rgb(244, 247, 248);
+    private static final int SUBTLE = Color.rgb(159, 169, 174);
+    private static final int MINT = Color.rgb(121, 232, 184);
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private TextView status, log;
     private LinearLayout profiles;
-    private TextView power, hint, selectedName;
+    private TextView hint, selectedName, tunnelType;
+    private android.widget.ImageView power;
+    private View statusDot;
     private int tab;
+    private String displayedProfile;
     private boolean onboarding, pending;
     private boolean pendingTarget;
     private long pendingSince;
@@ -83,39 +86,64 @@ public final class MainActivity extends Activity {
     @Override protected void onStop() { ui.removeCallbacks(refresh); super.onStop(); }
 
     private void showHome() {
-        status = log = power = hint = selectedName = null;
+        status = log = hint = selectedName = tunnelType = null;
+        power = null;
+        statusDot = null;
+        displayedProfile = null;
         profiles = null;
         LinearLayout root = column();
         root.setBackgroundColor(BG);
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         LinearLayout page = column();
-        page.setPadding(dp(22), dp(24), dp(22), dp(24));
+        page.setPadding(dp(20), dp(24), dp(20), dp(24));
         scroll.addView(page);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         if (tab == 0) {
-            add(page, text("FRP Mobile", 26, INK, true), 0);
-            add(page, text("frpc 0.72.0 · ARM64", 13, SUBTLE, false), 4);
-            power = text("⏻", 64, BG, false);
-            power.setGravity(android.view.Gravity.CENTER);
-            LinearLayout.LayoutParams circle = new LinearLayout.LayoutParams(dp(156), dp(156));
+            add(page, brandHeader(), 0);
+            power = icon(R.drawable.ic_power, BG, 56);
+            power.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+            int diameter = Math.min(144, Math.max(112, getResources().getConfiguration().screenWidthDp * 37 / 100));
+            LinearLayout.LayoutParams circle = new LinearLayout.LayoutParams(dp(diameter), dp(diameter));
             circle.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-            circle.topMargin = dp(46);
+            circle.topMargin = dp(44);
             page.addView(power, circle);
             power.setOnClickListener(v -> toggleTunnel());
-            status = text("", 24, INK, true);
-            status.setGravity(android.view.Gravity.CENTER);
-            add(page, status, 22);
+            LinearLayout stateRow = row();
+            stateRow.setGravity(android.view.Gravity.CENTER);
+            statusDot = new View(this);
+            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(10), dp(10));
+            dotParams.rightMargin = dp(10);
+            stateRow.addView(statusDot, dotParams);
+            status = text("", 22, INK, true);
+            stateRow.addView(status);
+            add(page, stateRow, 22);
             hint = text("", 14, SUBTLE, false);
             hint.setGravity(android.view.Gravity.CENTER);
-            add(page, hint, 6);
+            add(page, hint, 5);
             LinearLayout current = card(CARD);
-            add(current, text(tr("当前配置"), 12, SUBTLE, false), 0);
-            selectedName = text("", 18, INK, true);
-            add(current, selectedName, 8);
-            add(current, text("frpc 0.72.0 · ARM64", 12, SUBTLE, false), 10);
+            LinearLayout titleRow = row();
+            titleRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            titleRow.addView(icon(R.drawable.ic_document, INK, 22), new LinearLayout.LayoutParams(dp(24), dp(24)));
+            selectedName = text("", 17, INK, true);
+            selectedName.setMaxLines(1);
+            selectedName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams label = new LinearLayout.LayoutParams(0, -2, 1);
+            label.leftMargin = dp(14);
+            titleRow.addView(selectedName, label);
+            titleRow.addView(icon(R.drawable.ic_chevron, SUBTLE, 20), new LinearLayout.LayoutParams(dp(20), dp(24)));
+            add(current, titleRow, 0);
+            View line = new View(this);
+            line.setBackgroundColor(Color.rgb(53, 68, 74));
+            LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(-1, dp(1));
+            lineParams.topMargin = dp(12);
+            lineParams.bottomMargin = dp(4);
+            current.addView(line, lineParams);
+            tunnelType = text("", 15, INK, false);
+            add(current, detailRow(R.drawable.ic_link, tunnelType), 8);
+            add(current, detailRow(R.drawable.ic_cube, text("frpc 0.72.0 · ARM64", 13, SUBTLE, false)), 8);
             current.setOnClickListener(v -> { tab = 1; showHome(); });
-            add(page, current, 32);
+            add(page, current, 28);
             updateTunnel();
         } else if (tab == 1) {
         add(page, text(tr("配置文件"), 21, INK, true), 25);
@@ -151,20 +179,89 @@ public final class MainActivity extends Activity {
             add(page, text(tr("权限与设备设置"), 25, INK, true), 0);
             permissions(page);
         }
+        View separator = new View(this);
+        separator.setBackgroundColor(Color.rgb(37, 48, 54));
+        root.addView(separator, new LinearLayout.LayoutParams(-1, dp(1)));
         LinearLayout nav = row();
-        nav.setBackgroundColor(CARD);
+        nav.setBackgroundColor(Color.rgb(19, 31, 37));
         String[] names = {"隧道", "配置", "日志", "设置"};
-        String[] icons = {"↔", "▤", "≡", "⚙"};
+        int[] icons = {R.drawable.ic_link, R.drawable.ic_sliders, R.drawable.ic_document, R.drawable.ic_settings};
         for (int i = 0; i < names.length; i++) {
             final int index = i;
-            TextView item = text(icons[i] + "\n" + tr(names[i]), 14, tab == i ? MINT : SUBTLE, tab == i);
+            int color = tab == i ? MINT : SUBTLE;
+            LinearLayout item = column();
             item.setGravity(android.view.Gravity.CENTER);
+            item.setPadding(0, dp(8), 0, dp(5));
+            item.addView(icon(icons[i], color, 24), new LinearLayout.LayoutParams(dp(24), dp(24)));
+            TextView label = text(tr(names[i]), 12, color, false);
+            label.setGravity(android.view.Gravity.CENTER);
+            add(item, label, 3);
+            View indicator = new View(this);
+            indicator.setBackground(shape(tab == i ? MINT : Color.TRANSPARENT, 2));
+            LinearLayout.LayoutParams indicatorParams = new LinearLayout.LayoutParams(dp(36), dp(3));
+            indicatorParams.topMargin = dp(5);
+            item.addView(indicator, indicatorParams);
             item.setContentDescription(tr(names[i]));
+            item.setSelected(tab == i);
             item.setOnClickListener(v -> { tab = index; showHome(); });
-            nav.addView(item, new LinearLayout.LayoutParams(0, dp(64), 1));
+            nav.addView(item, new LinearLayout.LayoutParams(0, dp(66), 1));
         }
         root.addView(nav);
+        installRoot(root);
+    }
+
+    private void installRoot(View root) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets safe = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout());
+                v.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+                return insets;
+            });
+        }
         setContentView(root);
+        root.requestApplyInsets();
+    }
+
+    private android.widget.ImageView icon(int resource, int color, int size) {
+        android.widget.ImageView image = new android.widget.ImageView(this);
+        android.graphics.drawable.Drawable drawable = getDrawable(resource).mutate();
+        drawable.setTint(color);
+        if (resource == R.drawable.ic_power) {
+            android.graphics.drawable.LayerDrawable layer = new android.graphics.drawable.LayerDrawable(
+                    new android.graphics.drawable.Drawable[]{drawable});
+            layer.setLayerSize(0, dp(size), dp(size));
+            layer.setLayerGravity(0, android.view.Gravity.CENTER);
+            drawable = layer;
+        }
+        image.setImageDrawable(drawable);
+        return image;
+    }
+
+    private LinearLayout brandHeader() {
+        LinearLayout header = row();
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.widget.ImageView logo = new android.widget.ImageView(this);
+        logo.setImageResource(R.drawable.ic_launcher);
+        header.addView(logo, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        LinearLayout title = column();
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
+        params.leftMargin = dp(12);
+        header.addView(title, params);
+        add(title, text("FRP Mobile", 24, INK, true), 0);
+        add(title, text("frpc 0.72.0 · ARM64", 13, SUBTLE, false), 3);
+        return header;
+    }
+
+    private LinearLayout detailRow(int resource, TextView label) {
+        LinearLayout line = row();
+        line.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        line.addView(icon(resource, SUBTLE, 20), new LinearLayout.LayoutParams(dp(22), dp(22)));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
+        params.leftMargin = dp(14);
+        line.addView(label, params);
+        return line;
     }
 
     private void updateTunnel() {
@@ -180,13 +277,22 @@ public final class MainActivity extends Activity {
         circle.setShape(GradientDrawable.OVAL);
         if (!ready) circle.setStroke(dp(2), SUBTLE);
         power.setBackground(circle);
-        power.setTextColor(ready ? BG : INK);
+        power.setColorFilter(ready ? BG : SUBTLE);
+        statusDot.setBackground(shape(ready ? MINT : SUBTLE, 10));
         power.setEnabled(!pending && !saving && !stopping);
         power.setContentDescription(tr(active ? "停止" : "启动"));
-        status.setText(ready ? tr("运行中") : state.isEmpty() ? tr("未启动") : state);
+        status.setText(ready ? tr("运行中") : state.isEmpty() ? tr("已停止") : state);
         status.setTextColor(ready ? MINT : INK);
         hint.setText(pending || stopping ? tr("请稍候") : tr(active ? "点击停止" : id == null ? "请先添加配置" : "点击启动"));
         selectedName.setText(id == null ? tr("请先添加配置") : ConfigStore.name(this, id));
+        if (id == null) tunnelType.setText("—");
+        else if (!id.equals(displayedProfile)) {
+            try {
+                String toml = new String(ConfigStore.read(this, id), StandardCharsets.UTF_8);
+                tunnelType.setText(toml.contains("[[visitors]]") ? "Visitor" : "FRP");
+                displayedProfile = id;
+            } catch (Exception ex) { tunnelType.setText("FRP"); }
+        }
     }
 
     private void toggleTunnel() {
@@ -204,14 +310,17 @@ public final class MainActivity extends Activity {
     }
 
     private void showGuide() {
-        status = log = power = hint = selectedName = null;
+        status = log = hint = selectedName = tunnelType = null;
+        power = null;
+        statusDot = null;
+        displayedProfile = null;
         profiles = null;
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(BG);
         LinearLayout page = column();
         page.setPadding(dp(22), dp(24), dp(22), dp(24));
         scroll.addView(page);
-        add(page, text("FRP Mobile", 28, INK, true), 0);
+        add(page, brandHeader(), 0);
         add(page, text(tr("首次启动设置"), 23, INK, true), 12);
         add(page, text(tr("检查权限，确保隧道稳定运行。"), 14, SUBTLE, false), 8);
         permissions(page);
@@ -223,7 +332,7 @@ public final class MainActivity extends Activity {
             showHome();
         });
         add(page, done, 20);
-        setContentView(scroll);
+        installRoot(scroll);
     }
 
     private void permissions(LinearLayout page) {
@@ -464,7 +573,7 @@ public final class MainActivity extends Activity {
     private LinearLayout card(int color) {
         LinearLayout view = column();
         view.setPadding(dp(16), dp(16), dp(16), dp(16));
-        view.setBackground(shape(color, 18));
+        view.setBackground(shape(color, 16));
         return view;
     }
 
