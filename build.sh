@@ -40,7 +40,13 @@ else
   git -C "$source" fetch -q --depth 1 https://github.com/fatedier/frp.git bafec21abce5f91ae4a05b4bd19c55543c263128
   git -C "$source" checkout -q --detach FETCH_HEAD
   test "$(git -C "$source" rev-parse HEAD)" = bafec21abce5f91ae4a05b4bd19c55543c263128
-  (cd "$source" && CGO_ENABLED=0 GOOS=android GOARCH=amd64 go build -trimpath -ldflags "-s -w" -tags "frpc,noweb" -o "$work/lib/$android_abi/libfrpc.so" ./cmd/frpc)
+  ndk="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
+  test -n "$ndk" || { echo "Set ANDROID_NDK_HOME for x86_64" >&2; exit 2; }
+  host=linux-x86_64
+  if [[ "$(uname -s)" == Darwin ]]; then host=darwin-x86_64; fi
+  cc="$ndk/toolchains/llvm/prebuilt/$host/bin/x86_64-linux-android26-clang"
+  test -x "$cc"
+  (cd "$source" && CC="$cc" CGO_ENABLED=1 GOOS=android GOARCH=amd64 go build -trimpath -ldflags "-s -w -extldflags=-Wl,-z,max-page-size=16384" -tags "frpc,noweb" -o "$work/lib/$android_abi/libfrpc.so" ./cmd/frpc)
 fi
 mkdir -p "$work/assets/licenses"
 curl -fLsS --max-time 15 https://raw.githubusercontent.com/fatedier/frp/v0.72.0/LICENSE \

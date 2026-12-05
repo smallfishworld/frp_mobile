@@ -23,7 +23,8 @@ jobs:
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
+          export ANDROID_NDK_HOME="$SDK_ROOT/ndk/28.2.13676358"
           mkdir -p "$RUNNER_TEMP/frp-sdk/android-35"
           ln -s "$SDK_ROOT/platforms/android-35/android.jar" "$RUNNER_TEMP/frp-sdk/android-35/android.jar"
           FRPC_ANDROID_SDK="$RUNNER_TEMP/frp-sdk" FRPC_ANDROID_BUILD_TOOLS="$SDK_ROOT/build-tools/35.0.0" bash build.sh arm64

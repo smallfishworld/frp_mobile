@@ -33,7 +33,7 @@ Fresh installs start with **no profiles**. Upgrading from the earlier single-pro
 
 ### Build
 
-Android 8.0+ on ARM64 and x86_64 is supported. Run `./build.sh arm64` or `./build.sh x86_64` (Go 1.26 is required for x86_64). Run `./build.sh` with OpenJDK 17+, Android SDK platform 35, and Android Build Tools 35. By default the script looks under `~/.cache/frpc-mobile/sdk35`. Override `FRPC_ANDROID_SDK`, `FRPC_ANDROID_BUILD_TOOLS`, or `JAVA_HOME` if needed. For ARM64 the script verifies the upstream frp archive SHA-256; for x86_64 it builds the pinned upstream source with Go and signs `dist/FRP-Mobile-<arch>.apk` with a locally generated key outside this repository. Keep that key to install future builds over an existing installation.
+Android 8.0+ on ARM64 and x86_64 is supported. Run `./build.sh arm64` or `./build.sh x86_64` (Go 1.26 and Android NDK r28 (set `ANDROID_NDK_HOME`) are required for x86_64). Run `./build.sh` with OpenJDK 17+, Android SDK platform 35, and Android Build Tools 35. By default the script looks under `~/.cache/frpc-mobile/sdk35`. Override `FRPC_ANDROID_SDK`, `FRPC_ANDROID_BUILD_TOOLS`, or `JAVA_HOME` if needed. For ARM64 the script verifies the upstream frp archive SHA-256; for x86_64 it builds the pinned upstream source with Go and signs `dist/FRP-Mobile-<arch>.apk` with a locally generated key outside this repository. Keep that key to install future builds over an existing installation.
 
 ## 简体中文
 
@@ -66,7 +66,7 @@ FRP Mobile 是一款开源 Android 客户端，内置**frpc 0.72.0 Android 程�
 
 ### 构建
 
-支持 Android 8.0 及以上的 ARM64 和 x86_64 设备。分别运行 `./build.sh arm64` 或 `./build.sh x86_64`（后者需要 Go 1.26）。运行 `./build.sh` 需要 OpenJDK 17+、Android SDK Platform 35 和 Build Tools 35。脚本默认从 `~/.cache/frpc-mobile/sdk35` 读取 SDK，也可通过 `FRPC_ANDROID_SDK`、`FRPC_ANDROID_BUILD_TOOLS`、`JAVA_HOME` 指定位置。ARM64 构建时校验官方 frp 压缩包的 SHA-256，x86_64 从固定版本上游源码编译，并使用仓库外的本地密钥签名 `dist/FRP-Mobile-<arch>.apk`。请保留该签名密钥，以便后续覆盖安装。
+支持 Android 8.0 及以上的 ARM64 和 x86_64 设备。分别运行 `./build.sh arm64` 或 `./build.sh x86_64`（后者需要 Go 1.26 和 Android NDK r28，设置 `ANDROID_NDK_HOME`）。运行 `./build.sh` 需要 OpenJDK 17+、Android SDK Platform 35 和 Build Tools 35。脚本默认从 `~/.cache/frpc-mobile/sdk35` 读取 SDK，也可通过 `FRPC_ANDROID_SDK`、`FRPC_ANDROID_BUILD_TOOLS`、`JAVA_HOME` 指定位置。ARM64 构建时校验官方 frp 压缩包的 SHA-256，x86_64 从固定版本上游源码编译，并使用仓库外的本地密钥签名 `dist/FRP-Mobile-<arch>.apk`。请保留该签名密钥，以便后续覆盖安装。
 
 ## License / 许可证
 
