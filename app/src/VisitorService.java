@@ -24,7 +24,7 @@ public final class VisitorService extends Service {
     private static final String CHANNEL = "visitor";
     private static final int NOTIFICATION_ID = 42;
     private static final ArrayDeque<String> LOGS = new ArrayDeque<>();
-    static volatile String status = "未启动";
+    static volatile String status = "";
     static volatile boolean active;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -39,7 +39,7 @@ public final class VisitorService extends Service {
     private static synchronized void log(String line) {
         if (LOGS.size() == 100) LOGS.removeFirst();
         LOGS.addLast(line.replaceAll("\\x1b\\[[0-9;]*m", "")
-                .replaceAll("(?i)((?:auth\\.token|secretKey|password)\\s*[=:]\\s*).*", "$1[隐藏]"));
+                .replaceAll("(?i)((?:auth\\.token|secretKey|password)\\s*[=:]\\s*).*", "$1[redacted]"));
     }
 
     @Override public IBinder onBind(Intent intent) { return null; }
@@ -58,7 +58,7 @@ public final class VisitorService extends Service {
 
         String requested = intent.getStringExtra(PROFILE);
         if (!ConfigStore.validId(requested) || !ConfigStore.file(this, requested).isFile()) {
-            status = "请选择有效配置";
+            status = tr("请选择有效配置");
             stopSelf(startId);
             return START_NOT_STICKY;
         }
@@ -67,10 +67,10 @@ public final class VisitorService extends Service {
         synchronized (VisitorService.class) { LOGS.clear(); }
         stopping = false;
         active = true;
-        status = "正在连接";
+        status = tr("正在连接");
         NotificationManager manager = getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(
-                CHANNEL, "FRP 隧道", NotificationManager.IMPORTANCE_LOW));
+                CHANNEL, tr("FRP 隧道"), NotificationManager.IMPORTANCE_LOW));
         startForeground(NOTIFICATION_ID, notification());
         new Thread(() -> runVisitor(startId), "frpc-worker").start();
         return START_NOT_STICKY;
@@ -81,7 +81,7 @@ public final class VisitorService extends Service {
         try {
             File executable = new File(getApplicationInfo().nativeLibraryDir, "libfrpc.so");
             File config = ConfigStore.file(this, profileId);
-            if (!config.isFile()) throw new IOException("配置文件不存在");
+            if (!config.isFile()) throw new IOException(tr("配置文件不存在"));
             ProcessBuilder builder = new ProcessBuilder(
                     executable.getAbsolutePath(), "-c", config.getAbsolutePath());
             builder.directory(getFilesDir()).redirectErrorStream(true);
@@ -93,7 +93,7 @@ public final class VisitorService extends Service {
                 for (String line; (line = output.readLine()) != null;) {
                     log(line);
                     if (line.contains("visitor added")) {
-                        status = "Visitor 已启动";
+                        status = tr("Visitor 已启动");
                         main.post(() -> {
                             if (active && !stopping)
                                 getSystemService(NotificationManager.class).notify(
@@ -103,15 +103,15 @@ public final class VisitorService extends Service {
                 }
             }
             int code = proc.waitFor();
-            if (stopping) status = "已停止";
-            else status = "已退出（" + code + "）";
+            if (stopping) status = tr("已停止");
+            else status = tr("已退出（") + code + "）";
             log(status);
         } catch (IOException e) {
-            status = stopping ? "已停止" : "启动失败";
+            status = stopping ? tr("已停止") : tr("启动失败");
             log(status + "：" + e.getMessage());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            status = "已停止";
+            status = tr("已停止");
         } finally {
             if (proc != null && proc.isAlive()) proc.destroyForcibly();
             child = null;
@@ -126,7 +126,7 @@ public final class VisitorService extends Service {
     private void requestStop() {
         stopping = true;
         if (!active) { stopSelf(); return; }
-        status = "正在停止";
+        status = tr("正在停止");
         Process proc = child;
         if (proc != null) {
             proc.destroy();
@@ -158,7 +158,9 @@ public final class VisitorService extends Service {
                 .setContentTitle("FRP Mobile · " + ConfigStore.name(this, profileId))
                 .setContentText(status)
                 .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
-                .addAction(new Notification.Action.Builder(null, "停止", stop).build())
+                .addAction(new Notification.Action.Builder(null, tr("停止"), stop).build())
                 .build();
     }
+
+    private String tr(String chinese) { return Strings.t(this, chinese); }
 }

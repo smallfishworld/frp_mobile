@@ -37,6 +37,7 @@ public final class MainActivity extends Activity {
     private static final int BG = Color.rgb(12, 23, 26);
     private static final int CARD = Color.rgb(24, 40, 43);
     private static final int CARD_ALT = Color.rgb(32, 51, 54);
+    private static final int SECONDARY_BUTTON = Color.rgb(54, 77, 78);
     private static final int INK = Color.rgb(234, 247, 243);
     private static final int SUBTLE = Color.rgb(156, 187, 182);
     private static final int MINT = Color.rgb(110, 230, 188);
@@ -50,11 +51,11 @@ public final class MainActivity extends Activity {
     private final Runnable refresh = new Runnable() {
         @Override public void run() {
             if (status != null) {
-                status.setText(VisitorService.status);
+                status.setText(VisitorService.status.isEmpty() ? tr("未启动") : VisitorService.status);
                 start.setEnabled(!VisitorService.active && !saving && ConfigStore.selected(MainActivity.this) != null);
                 stop.setEnabled(VisitorService.active);
                 String latest = VisitorService.logs();
-                if (latest.isEmpty()) latest = "启动后显示运行日志。";
+                if (latest.isEmpty()) latest = tr("启动后显示运行日志。");
                 if (!latest.contentEquals(log.getText())) log.setText(latest);
             }
             ui.postDelayed(this, 750);
@@ -81,21 +82,22 @@ public final class MainActivity extends Activity {
 
         add(page, text("PRIVATE NETWORK · FRP", 12, MINT, true), 0);
         add(page, text("FRP Mobile", 34, INK, true), 5);
-        add(page, text("官方 frpc 0.72.0  ·  Android ARM64", 13, SUBTLE, false), 3);
+        add(page, text(tr("官方 frpc 0.72.0  ·  Android ARM64"), 13, SUBTLE, false), 3);
 
         LinearLayout hero = card(CARD_ALT);
-        add(hero, text("隧道状态", 13, SUBTLE, true), 0);
-        status = text(VisitorService.status, 23, MINT, true);
+        add(hero, text(tr("隧道状态"), 13, SUBTLE, true), 0);
+        status = text(VisitorService.status.isEmpty() ? tr("未启动") : VisitorService.status,
+                23, MINT, true);
         add(hero, status, 8);
         LinearLayout actions = row();
-        start = button("启动", true);
-        stop = button("停止", false);
+        start = button(tr("启动"), true);
+        stop = button(tr("停止"), false);
         actions.addView(start, weight());
         actions.addView(stop, weight());
         add(hero, actions, 16);
         start.setOnClickListener(v -> {
             String id = ConfigStore.selected(this);
-            if (id == null) { toast("请先添加配置"); return; }
+            if (id == null) { toast(tr("请先添加配置")); return; }
             Intent intent = new Intent(this, VisitorService.class)
                     .setAction(VisitorService.START).putExtra(VisitorService.PROFILE, id);
             startForegroundService(intent);
@@ -104,11 +106,11 @@ public final class MainActivity extends Activity {
                 .setAction(VisitorService.STOP)));
         add(page, hero, 24);
 
-        add(page, text("配置文件", 21, INK, true), 25);
-        add(page, text("在设备上创建和编辑，或从文件导入。首次安装不预置任何连接。", 13, SUBTLE, false), 5);
+        add(page, text(tr("配置文件"), 21, INK, true), 25);
+        add(page, text(tr("在设备上创建和编辑，或从文件导入。首次安装不预置任何连接。"), 13, SUBTLE, false), 5);
         LinearLayout createActions = row();
-        Button create = button("＋ 新建", true);
-        Button importFile = button("导入文件", false);
+        Button create = button(tr("＋ 新建"), true);
+        Button importFile = button(tr("导入文件"), false);
         createActions.addView(create, weight());
         createActions.addView(importFile, weight());
         create.setOnClickListener(v -> { if (canEdit()) edit(null, "", ""); });
@@ -124,7 +126,7 @@ public final class MainActivity extends Activity {
         add(page, profiles, 7);
         renderProfiles();
 
-        add(page, text("运行日志", 21, INK, true), 27);
+        add(page, text(tr("运行日志"), 21, INK, true), 27);
         LinearLayout logCard = card(CARD);
         log = text("", 12, SUBTLE, false);
         log.setTypeface(Typeface.MONOSPACE);
@@ -133,30 +135,30 @@ public final class MainActivity extends Activity {
         add(page, logCard, 10);
 
         LinearLayout settingsCard = card(CARD);
-        add(settingsCard, text("权限与设备设置", 18, INK, true), 0);
-        add(settingsCard, text(needsPermissions() ? "有权限待设置" : "权限已就绪 · 按需管理", 13,
+        add(settingsCard, text(tr("权限与设备设置"), 18, INK, true), 0);
+        add(settingsCard, text(needsPermissions() ? tr("有权限待设置") : tr("权限已就绪 · 按需管理"), 13,
                 needsPermissions() ? MINT : SUBTLE, false), 5);
         LinearLayout details = column();
         boolean expanded = getPreferences(MODE_PRIVATE).getBoolean("settings_expanded", needsPermissions());
         details.setVisibility(expanded ? View.VISIBLE : View.GONE);
-        Button toggle = button(expanded ? "收起设置" : "查看设置", false);
+        Button toggle = button(expanded ? tr("收起设置") : tr("查看设置"), false);
         toggle.setOnClickListener(v -> {
             boolean show = details.getVisibility() != View.VISIBLE;
             details.setVisibility(show ? View.VISIBLE : View.GONE);
-            toggle.setText(show ? "收起设置" : "查看设置");
+            toggle.setText(show ? tr("收起设置") : tr("查看设置"));
             getPreferences(MODE_PRIVATE).edit().putBoolean("settings_expanded", show).apply();
         });
         add(settingsCard, toggle, 12);
-        permissionCard(details, "局域网", localNetworkDescription(), "管理局域网授权",
+        permissionCard(details, tr("局域网"), localNetworkDescription(), tr("管理局域网授权"),
                 v -> localNetworkAction());
-        permissionCard(details, "通知", notificationDescription(), "授权通知",
+        permissionCard(details, tr("通知"), notificationDescription(), tr("授权通知"),
                 v -> notificationAction());
-        permissionCard(details, "配置文件存储",
-                "导入和导出使用系统文件选择器，逐文件授权；无需授予整个存储空间访问权。",
-                "选择配置文件", v -> importFile.performClick());
-        permissionCard(details, "后台运行",
-                "如果切换应用后隧道暂停，请在系统电池设置允许此应用后台运行。",
-                "打开应用设置", v -> openAppSettings());
+        permissionCard(details, tr("配置文件存储"),
+                tr("导入和导出使用系统文件选择器，逐文件授权；无需授予整个存储空间访问权。"),
+                tr("选择配置文件"), v -> importFile.performClick());
+        permissionCard(details, tr("后台运行"),
+                tr("如果切换应用后隧道暂停，请在系统电池设置允许此应用后台运行。"),
+                tr("打开应用设置"), v -> openAppSettings());
         add(settingsCard, details, 0);
         add(page, settingsCard, 22);
         setContentView(scroll);
@@ -166,7 +168,7 @@ public final class MainActivity extends Activity {
         profiles.removeAllViews();
         File[] files = ConfigStore.list(this);
         if (files.length == 0) {
-            add(profiles, text("还没有配置。点击“新建”开始。", 14, SUBTLE, false), 11);
+            add(profiles, text(tr("还没有配置。点击“新建”开始。"), 14, SUBTLE, false), 11);
             return;
         }
         String selected = ConfigStore.selected(this);
@@ -176,16 +178,16 @@ public final class MainActivity extends Activity {
             LinearLayout panel = card(chosen ? CARD_ALT : CARD);
             add(panel, text((chosen ? "●  " : "○  ") + ConfigStore.name(this, id),
                     18, chosen ? MINT : INK, true), 0);
-            add(panel, text(chosen ? "当前配置" : "点此切换配置", 12, SUBTLE, false), 4);
+            add(panel, text(chosen ? tr("当前配置") : tr("点此切换配置"), 12, SUBTLE, false), 4);
             panel.setOnClickListener(v -> {
-                if (VisitorService.active) { toast("请先停止隧道再切换"); return; }
+                if (VisitorService.active) { toast(tr("请先停止隧道再切换")); return; }
                 ConfigStore.select(this, id);
                 renderProfiles();
             });
             LinearLayout controls = row();
-            Button edit = button("编辑", false);
-            Button export = button("导出", false);
-            Button delete = button("删除", false);
+            Button edit = button(tr("编辑"), false);
+            Button export = button(tr("导出"), false);
+            Button delete = button(tr("删除"), false);
             controls.addView(edit, weight());
             controls.addView(export, weight());
             controls.addView(delete, weight());
@@ -194,15 +196,15 @@ public final class MainActivity extends Activity {
                 try {
                     edit(id, ConfigStore.name(this, id),
                             new String(ConfigStore.read(this, id), StandardCharsets.UTF_8));
-                } catch (Exception e) { toast("读取失败：" + e.getMessage()); }
+                } catch (Exception e) { toast(tr("读取失败：") + e.getMessage()); }
             });
             export.setOnClickListener(v -> exportProfile(id));
             delete.setOnClickListener(v -> {
                 if (!canEdit()) return;
-                new AlertDialog.Builder(this).setTitle("删除配置？")
-                        .setMessage("将从本机删除“" + ConfigStore.name(this, id) + "”。")
-                        .setNegativeButton("取消", null)
-                        .setPositiveButton("删除", (d, w) -> {
+                new AlertDialog.Builder(this).setTitle(tr("删除配置？"))
+                        .setMessage(tr("将从本机删除“") + ConfigStore.name(this, id) + tr("”。"))
+                        .setNegativeButton(tr("取消"), null)
+                        .setPositiveButton(tr("删除"), (d, w) -> {
                             try { ConfigStore.delete(this, id); renderProfiles(); }
                             catch (Exception e) { toast(e.getMessage()); }
                         }).show();
@@ -215,21 +217,21 @@ public final class MainActivity extends Activity {
     private void edit(String id, String title, String toml) {
         LinearLayout layout = column();
         layout.setPadding(dp(20), dp(8), dp(20), dp(8));
-        EditText name = input("配置名称", false);
+        EditText name = input(tr("配置名称"), false);
         name.setText(title);
         add(layout, name, 5);
-        EditText content = input("输入 frpc TOML", true);
+        EditText content = input(tr("输入 frpc TOML"), true);
         content.setTypeface(Typeface.MONOSPACE);
         content.setTextSize(13);
         content.setMinLines(14);
         content.setText(toml);
         add(layout, content, 12);
-        Button sample = button("插入通用 STCP 示例", false);
+        Button sample = button(tr("插入通用 STCP 示例"), false);
         sample.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle("插入示例？")
-                .setMessage("示例包含占位地址和密钥，请改成自己的信息。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("插入", (d, w) -> content.setText(
+                .setTitle(tr("插入示例？"))
+                .setMessage(tr("示例包含占位地址和密钥，请改成自己的信息。"))
+                .setNegativeButton(tr("取消"), null)
+                .setPositiveButton(tr("插入"), (d, w) -> content.setText(
                         "serverAddr = 'your-server.example'\nserverPort = 7000\nloginFailExit = false\n\n" +
                         "[[visitors]]\nname = 'my_visitor'\ntype = 'stcp'\nserverName = 'my_service'\n" +
                         "secretKey = 'replace-me'\nbindAddr = '127.0.0.1'\nbindPort = 9000\n"))
@@ -238,10 +240,10 @@ public final class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(layout);
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(id == null ? "新建配置" : "编辑配置")
+                .setTitle(id == null ? tr("新建配置") : tr("编辑配置"))
                 .setView(scroll)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("校验并保存", null)
+                .setNegativeButton(tr("取消"), null)
+                .setPositiveButton(tr("校验并保存"), null)
                 .create();
         dialog.setOnShowListener(v -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w -> {
             if (saving) return;
@@ -259,9 +261,9 @@ public final class MainActivity extends Activity {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
                     if (result == null) {
                         dialog.dismiss();
-                        toast("配置已保存");
+                        toast(tr("配置已保存"));
                         renderProfiles();
-                    } else toast("保存失败：" + result);
+                    } else toast(tr("保存失败：") + result);
                 });
             }, "config-save").start();
         }));
@@ -269,7 +271,7 @@ public final class MainActivity extends Activity {
     }
 
     private boolean canEdit() {
-        if (VisitorService.active) { toast("请先停止隧道再修改配置"); return false; }
+        if (VisitorService.active) { toast(tr("请先停止隧道再修改配置")); return false; }
         return true;
     }
 
@@ -288,34 +290,34 @@ public final class MainActivity extends Activity {
         Uri uri = reply.getData();
         if (request == IMPORT) {
             try (InputStream in = getContentResolver().openInputStream(uri)) {
-                if (in == null) throw new IllegalStateException("无法读取文件");
+                if (in == null) throw new IllegalStateException(tr("无法读取文件"));
                 ByteArrayOutputStream data = new ByteArrayOutputStream();
                 byte[] buffer = new byte[4096];
                 for (int n; (n = in.read(buffer)) != -1;) {
                     if (data.size() + n > ConfigStore.MAX_BYTES)
-                        throw new IllegalArgumentException("文件超过 64 KB");
+                        throw new IllegalArgumentException(tr("文件超过 64 KB"));
                     data.write(buffer, 0, n);
                 }
                 String name = uri.getLastPathSegment();
-                if (name == null) name = "导入的配置";
+                if (name == null) name = tr("导入的配置");
                 name = name.substring(name.lastIndexOf('/') + 1).replaceFirst("(?i)\\.toml$", "");
                 edit(null, name, new String(data.toByteArray(), StandardCharsets.UTF_8));
-            } catch (Exception e) { toast("导入失败：" + e.getMessage()); }
+            } catch (Exception e) { toast(tr("导入失败：") + e.getMessage()); }
         } else if (request == EXPORT && exportId != null) {
             try (OutputStream out = getContentResolver().openOutputStream(uri)) {
-                if (out == null) throw new IllegalStateException("无法写入文件");
+                if (out == null) throw new IllegalStateException(tr("无法写入文件"));
                 out.write(ConfigStore.read(this, exportId));
-                toast("配置已导出，请妥善保管其中的密钥");
-            } catch (Exception e) { toast("导出失败：" + e.getMessage()); }
+                toast(tr("配置已导出，请妥善保管其中的密钥"));
+            } catch (Exception e) { toast(tr("导出失败：") + e.getMessage()); }
             exportId = null;
         }
     }
 
     private String localNetworkDescription() {
         if (Build.VERSION.SDK_INT < 37)
-            return "当前系统无需单独授予局域网权限。";
+            return tr("当前系统无需单独授予局域网权限。");
         return checkSelfPermission(LOCAL_PERMISSION) == PackageManager.PERMISSION_GRANTED
-                ? "已授权访问局域网。" : "连接局域网设备时需要授权。";
+                ? tr("已授权访问局域网。") : tr("连接局域网设备时需要授权。");
     }
 
     private boolean needsPermissions() {
@@ -326,20 +328,20 @@ public final class MainActivity extends Activity {
     }
 
     private void localNetworkAction() {
-        if (Build.VERSION.SDK_INT < 37) { toast("当前系统无需单独授权局域网"); return; }
+        if (Build.VERSION.SDK_INT < 37) { toast(tr("当前系统无需单独授权局域网")); return; }
         if (checkSelfPermission(LOCAL_PERMISSION) == PackageManager.PERMISSION_GRANTED)
             openAppSettings();
         else requestPermissions(new String[]{LOCAL_PERMISSION}, LOCAL_NETWORK);
     }
 
     private String notificationDescription() {
-        if (Build.VERSION.SDK_INT < 33) return "当前系统无需单独授权通知。";
+        if (Build.VERSION.SDK_INT < 33) return tr("当前系统无需单独授权通知。");
         return checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-                ? "已授权，可在通知栏查看和停止隧道。" : "授权后可在通知栏查看和停止隧道。";
+                ? tr("已授权，可在通知栏查看和停止隧道。") : tr("授权后可在通知栏查看和停止隧道。");
     }
 
     private void notificationAction() {
-        if (Build.VERSION.SDK_INT < 33) { toast("当前系统无需单独授权通知"); return; }
+        if (Build.VERSION.SDK_INT < 33) { toast(tr("当前系统无需单独授权通知")); return; }
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
             openAppSettings();
         else requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATIONS);
@@ -417,7 +419,11 @@ public final class MainActivity extends Activity {
         view.setAllCaps(false);
         view.setTextSize(14);
         view.setTextColor(primary ? BG : INK);
-        view.setBackground(shape(primary ? MINT : CARD_ALT, 11));
+        GradientDrawable background = shape(primary ? MINT : SECONDARY_BUTTON, 11);
+        if (!primary) background.setStroke(dp(1), Color.rgb(94, 130, 126));
+        view.setBackgroundTintList(null);
+        view.setBackground(background);
+        view.setElevation(0);
         view.setPadding(dp(9), dp(6), dp(9), dp(6));
         return view;
     }
@@ -444,4 +450,5 @@ public final class MainActivity extends Activity {
 
     private int dp(int px) { return Math.round(px * getResources().getDisplayMetrics().density); }
     private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
+    private String tr(String chinese) { return Strings.t(this, chinese); }
 }

@@ -25,7 +25,7 @@ final class ConfigStore {
 
     static File directory(Context context) {
         File dir = new File(context.getFilesDir(), "profiles");
-        if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("无法创建配置目录");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException(Strings.t(context, "无法创建配置目录"));
         return dir;
     }
 
@@ -35,7 +35,7 @@ final class ConfigStore {
         File target = new File(directory(context), "legacy.toml");
         if (target.exists()) return;
         if (legacy.renameTo(target)) {
-            prefs(context).edit().putString("name.legacy.toml", "原有配置")
+            prefs(context).edit().putString("name.legacy.toml", Strings.t(context, "原有配置"))
                     .putString(SELECTED, "legacy.toml").apply();
         }
     }
@@ -52,7 +52,7 @@ final class ConfigStore {
     }
 
     static File file(Context context, String id) {
-        if (!validId(id)) throw new IllegalArgumentException("配置文件名无效");
+        if (!validId(id)) throw new IllegalArgumentException(Strings.t(context, "配置文件名无效"));
         return new File(directory(context), id);
     }
 
@@ -64,25 +64,27 @@ final class ConfigStore {
     }
 
     static void select(Context context, String id) {
-        if (!file(context, id).isFile()) throw new IllegalArgumentException("配置不存在");
+        if (!file(context, id).isFile()) throw new IllegalArgumentException(Strings.t(context, "配置不存在"));
         prefs(context).edit().putString(SELECTED, id).apply();
     }
 
     static String name(Context context, String id) {
-        return prefs(context).getString("name." + id, id);
+        String stored = prefs(context).getString("name." + id, id);
+        return "legacy.toml".equals(id) && "原有配置".equals(stored)
+                ? Strings.t(context, "原有配置") : stored;
     }
 
     static byte[] read(Context context, String id) throws IOException {
         File f = file(context, id);
-        if (!f.isFile() || f.length() > MAX_BYTES) throw new IOException("配置文件不存在或过大");
+        if (!f.isFile() || f.length() > MAX_BYTES) throw new IOException(Strings.t(context, "配置文件不存在或过大"));
         return Files.readAllBytes(f.toPath());
     }
 
     static String save(Context context, String id, String name, byte[] data) throws Exception {
         String title = name == null ? "" : name.trim();
-        if (title.isEmpty() || title.length() > 40) throw new IllegalArgumentException("名称长度应为 1–40 个字符");
+        if (title.isEmpty() || title.length() > 40) throw new IllegalArgumentException(Strings.t(context, "名称长度应为 1–40 个字符"));
         if (data.length == 0 || data.length > MAX_BYTES)
-            throw new IllegalArgumentException("TOML 配置应为 1–64 KB");
+            throw new IllegalArgumentException(Strings.t(context, "TOML 配置应为 1–64 KB"));
         verify(context, data);
         String key = id == null ? UUID.randomUUID().toString().replace("-", "") + ".toml" : id;
         AtomicFile atomic = new AtomicFile(file(context, key));
@@ -100,7 +102,7 @@ final class ConfigStore {
 
     static void delete(Context context, String id) {
         File f = file(context, id);
-        if (f.isFile() && !f.delete()) throw new IllegalStateException("删除失败");
+        if (f.isFile() && !f.delete()) throw new IllegalStateException(Strings.t(context, "删除失败"));
         prefs(context).edit().remove("name." + id).apply();
         if (id.equals(prefs(context).getString(SELECTED, null))) {
             File[] files = list(context);
@@ -119,7 +121,7 @@ final class ConfigStore {
             verifier = new ProcessBuilder(binary.getAbsolutePath(), "verify", "-c",
                     candidate.getAbsolutePath()).redirectErrorStream(true).redirectOutput(result).start();
             if (!verifier.waitFor(5, TimeUnit.SECONDS) || verifier.exitValue() != 0)
-                throw new IllegalArgumentException("frpc 校验失败，请检查 TOML 格式和必填字段");
+                throw new IllegalArgumentException(Strings.t(context, "frpc 校验失败，请检查 TOML 格式和必填字段"));
         } finally {
             if (verifier != null && verifier.isAlive()) verifier.destroyForcibly();
             candidate.delete();
