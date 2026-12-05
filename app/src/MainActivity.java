@@ -34,9 +34,9 @@ public final class MainActivity extends Activity {
     private static final int NOTIFICATIONS = 12;
     private static final int LOCAL_NETWORK = 13;
     private static final String LOCAL_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK";
-    private static final int BG = Color.rgb(12, 23, 26);
-    private static final int CARD = Color.rgb(24, 40, 43);
-    private static final int CARD_ALT = Color.rgb(32, 51, 54);
+    private static final int BG = Color.rgb(12, 20, 24);
+    private static final int CARD = Color.rgb(24, 35, 40);
+    private static final int CARD_ALT = Color.rgb(30, 43, 48);
     private static final int SECONDARY_BUTTON = Color.rgb(54, 77, 78);
     private static final int INK = Color.rgb(234, 247, 243);
     private static final int SUBTLE = Color.rgb(156, 187, 182);
@@ -45,15 +45,17 @@ public final class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private TextView status, log;
     private LinearLayout profiles;
-    private Button start, stop;
+    private TextView power, hint, selectedName;
+    private int tab;
+    private boolean onboarding, pending;
+    private boolean pendingTarget;
+    private long pendingSince;
     private String exportId;
     private boolean saving;
     private final Runnable refresh = new Runnable() {
         @Override public void run() {
-            if (status != null) {
-                status.setText(VisitorService.status.isEmpty() ? tr("未启动") : VisitorService.status);
-                start.setEnabled(!VisitorService.active && !saving && ConfigStore.selected(MainActivity.this) != null);
-                stop.setEnabled(VisitorService.active);
+            updateTunnel();
+            if (log != null) {
                 String latest = VisitorService.logs();
                 if (latest.isEmpty()) latest = tr("启动后显示运行日志。");
                 if (!latest.contentEquals(log.getText())) log.setText(latest);
@@ -67,45 +69,55 @@ public final class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         ConfigStore.migrateLegacy(this);
-        showHome();
+        onboarding = !getPreferences(MODE_PRIVATE).getBoolean("onboarding_done", false);
+        if (onboarding) showGuide(); else showHome();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (onboarding) showGuide();
+        else if (tab == 3) showHome();
     }
 
     @Override protected void onStart() { super.onStart(); ui.post(refresh); }
     @Override protected void onStop() { ui.removeCallbacks(refresh); super.onStop(); }
 
     private void showHome() {
+        status = log = power = hint = selectedName = null;
+        profiles = null;
+        LinearLayout root = column();
+        root.setBackgroundColor(BG);
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(BG);
+        scroll.setFillViewport(true);
         LinearLayout page = column();
-        page.setPadding(dp(22), dp(28), dp(22), dp(38));
+        page.setPadding(dp(22), dp(24), dp(22), dp(24));
         scroll.addView(page);
-
-        add(page, text("PRIVATE NETWORK · FRP", 12, MINT, true), 0);
-        add(page, text("FRP Mobile", 34, INK, true), 5);
-        add(page, text(tr("官方 frpc 0.72.0  ·  Android ARM64"), 13, SUBTLE, false), 3);
-
-        LinearLayout hero = card(CARD_ALT);
-        add(hero, text(tr("隧道状态"), 13, SUBTLE, true), 0);
-        status = text(VisitorService.status.isEmpty() ? tr("未启动") : VisitorService.status,
-                23, MINT, true);
-        add(hero, status, 8);
-        LinearLayout actions = row();
-        start = button(tr("启动"), true);
-        stop = button(tr("停止"), false);
-        actions.addView(start, weight());
-        actions.addView(stop, weight());
-        add(hero, actions, 16);
-        start.setOnClickListener(v -> {
-            String id = ConfigStore.selected(this);
-            if (id == null) { toast(tr("请先添加配置")); return; }
-            Intent intent = new Intent(this, VisitorService.class)
-                    .setAction(VisitorService.START).putExtra(VisitorService.PROFILE, id);
-            startForegroundService(intent);
-        });
-        stop.setOnClickListener(v -> startService(new Intent(this, VisitorService.class)
-                .setAction(VisitorService.STOP)));
-        add(page, hero, 24);
-
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        if (tab == 0) {
+            add(page, text("FRP Mobile", 26, INK, true), 0);
+            add(page, text("frpc 0.72.0 · ARM64", 13, SUBTLE, false), 4);
+            power = text("⏻", 64, BG, false);
+            power.setGravity(android.view.Gravity.CENTER);
+            LinearLayout.LayoutParams circle = new LinearLayout.LayoutParams(dp(156), dp(156));
+            circle.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+            circle.topMargin = dp(46);
+            page.addView(power, circle);
+            power.setOnClickListener(v -> toggleTunnel());
+            status = text("", 24, INK, true);
+            status.setGravity(android.view.Gravity.CENTER);
+            add(page, status, 22);
+            hint = text("", 14, SUBTLE, false);
+            hint.setGravity(android.view.Gravity.CENTER);
+            add(page, hint, 6);
+            LinearLayout current = card(CARD);
+            add(current, text(tr("当前配置"), 12, SUBTLE, false), 0);
+            selectedName = text("", 18, INK, true);
+            add(current, selectedName, 8);
+            add(current, text("frpc 0.72.0 · ARM64", 12, SUBTLE, false), 10);
+            current.setOnClickListener(v -> { tab = 1; showHome(); });
+            add(page, current, 32);
+            updateTunnel();
+        } else if (tab == 1) {
         add(page, text(tr("配置文件"), 21, INK, true), 25);
         add(page, text(tr("在设备上创建和编辑，或从文件导入。首次安装不预置任何连接。"), 13, SUBTLE, false), 5);
         LinearLayout createActions = row();
@@ -126,45 +138,110 @@ public final class MainActivity extends Activity {
         add(page, profiles, 7);
         renderProfiles();
 
-        add(page, text(tr("运行日志"), 21, INK, true), 27);
-        LinearLayout logCard = card(CARD);
-        log = text("", 12, SUBTLE, false);
-        log.setTypeface(Typeface.MONOSPACE);
-        log.setTextIsSelectable(true);
-        add(logCard, log, 0);
-        add(page, logCard, 10);
 
-        LinearLayout settingsCard = card(CARD);
-        add(settingsCard, text(tr("权限与设备设置"), 18, INK, true), 0);
-        add(settingsCard, text(needsPermissions() ? tr("有权限待设置") : tr("权限已就绪 · 按需管理"), 13,
-                needsPermissions() ? MINT : SUBTLE, false), 5);
-        LinearLayout details = column();
-        boolean expanded = getPreferences(MODE_PRIVATE).getBoolean("settings_expanded", needsPermissions());
-        details.setVisibility(expanded ? View.VISIBLE : View.GONE);
-        Button toggle = button(expanded ? tr("收起设置") : tr("查看设置"), false);
-        toggle.setOnClickListener(v -> {
-            boolean show = details.getVisibility() != View.VISIBLE;
-            details.setVisibility(show ? View.VISIBLE : View.GONE);
-            toggle.setText(show ? tr("收起设置") : tr("查看设置"));
-            getPreferences(MODE_PRIVATE).edit().putBoolean("settings_expanded", show).apply();
+        } else if (tab == 2) {
+            add(page, text(tr("运行日志"), 25, INK, true), 0);
+            LinearLayout panel = card(CARD);
+            log = text(VisitorService.logs(), 12, SUBTLE, false);
+            log.setTypeface(Typeface.MONOSPACE);
+            log.setTextIsSelectable(true);
+            add(panel, log, 0);
+            add(page, panel, 18);
+        } else {
+            add(page, text(tr("权限与设备设置"), 25, INK, true), 0);
+            permissions(page);
+        }
+        LinearLayout nav = row();
+        nav.setBackgroundColor(CARD);
+        String[] names = {"隧道", "配置", "日志", "设置"};
+        String[] icons = {"↔", "▤", "≡", "⚙"};
+        for (int i = 0; i < names.length; i++) {
+            final int index = i;
+            TextView item = text(icons[i] + "\n" + tr(names[i]), 14, tab == i ? MINT : SUBTLE, tab == i);
+            item.setGravity(android.view.Gravity.CENTER);
+            item.setContentDescription(tr(names[i]));
+            item.setOnClickListener(v -> { tab = index; showHome(); });
+            nav.addView(item, new LinearLayout.LayoutParams(0, dp(64), 1));
+        }
+        root.addView(nav);
+        setContentView(root);
+    }
+
+    private void updateTunnel() {
+        boolean active = VisitorService.active;
+        if (pending && (active == pendingTarget || android.os.SystemClock.elapsedRealtime() - pendingSince > 5000))
+            pending = false;
+        if (power == null) return;
+        String id = ConfigStore.selected(this);
+        String state = VisitorService.status;
+        boolean stopping = state.equals(tr("正在停止"));
+        boolean ready = active && state.equals(tr("Visitor 已启动"));
+        GradientDrawable circle = shape(ready ? MINT : CARD, 100);
+        circle.setShape(GradientDrawable.OVAL);
+        if (!ready) circle.setStroke(dp(2), SUBTLE);
+        power.setBackground(circle);
+        power.setTextColor(ready ? BG : INK);
+        power.setEnabled(!pending && !saving && !stopping);
+        power.setContentDescription(tr(active ? "停止" : "启动"));
+        status.setText(ready ? tr("运行中") : state.isEmpty() ? tr("未启动") : state);
+        status.setTextColor(ready ? MINT : INK);
+        hint.setText(pending || stopping ? tr("请稍候") : tr(active ? "点击停止" : id == null ? "请先添加配置" : "点击启动"));
+        selectedName.setText(id == null ? tr("请先添加配置") : ConfigStore.name(this, id));
+    }
+
+    private void toggleTunnel() {
+        if (pending || saving) return;
+        boolean active = VisitorService.active;
+        String id = ConfigStore.selected(this);
+        if (!active && id == null) { tab = 1; showHome(); return; }
+        pending = true;
+        pendingTarget = !active;
+        pendingSince = android.os.SystemClock.elapsedRealtime();
+        if (active) startService(new Intent(this, VisitorService.class).setAction(VisitorService.STOP));
+        else startForegroundService(new Intent(this, VisitorService.class)
+                .setAction(VisitorService.START).putExtra(VisitorService.PROFILE, id));
+        updateTunnel();
+    }
+
+    private void showGuide() {
+        status = log = power = hint = selectedName = null;
+        profiles = null;
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(BG);
+        LinearLayout page = column();
+        page.setPadding(dp(22), dp(24), dp(22), dp(24));
+        scroll.addView(page);
+        add(page, text("FRP Mobile", 28, INK, true), 0);
+        add(page, text(tr("首次启动设置"), 23, INK, true), 12);
+        add(page, text(tr("检查权限，确保隧道稳定运行。"), 14, SUBTLE, false), 8);
+        permissions(page);
+        Button done = button(tr("完成设置"), true);
+        done.setOnClickListener(v -> {
+            onboarding = false;
+            getPreferences(MODE_PRIVATE).edit().putBoolean("onboarding_done", true).apply();
+            tab = 0;
+            showHome();
         });
-        add(settingsCard, toggle, 12);
-        permissionCard(details, tr("局域网"), localNetworkDescription(), tr("管理局域网授权"),
-                v -> localNetworkAction());
-        permissionCard(details, tr("通知"), notificationDescription(), tr("授权通知"),
-                v -> notificationAction());
-        permissionCard(details, tr("配置文件存储"),
-                tr("导入和导出使用系统文件选择器，逐文件授权；无需授予整个存储空间访问权。"),
-                tr("选择配置文件"), v -> importFile.performClick());
-        permissionCard(details, tr("后台运行"),
-                tr("如果切换应用后隧道暂停，请在系统电池设置允许此应用后台运行。"),
-                tr("打开应用设置"), v -> openAppSettings());
-        add(settingsCard, details, 0);
-        add(page, settingsCard, 22);
+        add(page, done, 20);
         setContentView(scroll);
     }
 
+    private void permissions(LinearLayout page) {
+        permissionCard(page, tr("局域网"), localNetworkDescription(), tr("管理局域网授权"),
+                v -> localNetworkAction());
+        permissionCard(page, tr("通知"), notificationDescription(), tr("授权通知"),
+                v -> notificationAction());
+        LinearLayout files = card(CARD);
+        add(files, text(tr("配置文件存储"), 17, INK, true), 0);
+        add(files, text(tr("导入和导出使用系统文件选择器，逐文件授权；无需授予整个存储空间访问权。"), 13, SUBTLE, false), 5);
+        add(page, files, 10);
+        permissionCard(page, tr("后台运行"),
+                tr("如果切换应用后隧道暂停，请在系统电池设置允许此应用后台运行。"),
+                tr("打开应用设置"), v -> openAppSettings());
+    }
+
     private void renderProfiles() {
+        if (profiles == null) return;
         profiles.removeAllViews();
         File[] files = ConfigStore.list(this);
         if (files.length == 0) {
@@ -352,7 +429,7 @@ public final class MainActivity extends Activity {
         if (request == NOTIFICATIONS || request == LOCAL_NETWORK) {
             if (!needsPermissions()) getPreferences(MODE_PRIVATE).edit()
                     .remove("settings_expanded").apply();
-            showHome();
+            if (onboarding) showGuide(); else showHome();
         }
     }
 
