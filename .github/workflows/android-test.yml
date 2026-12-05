@@ -14,6 +14,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.0'
+          cache: false
       - name: Build and verify
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -22,8 +26,9 @@ jobs:
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0"
           mkdir -p "$RUNNER_TEMP/frp-sdk/android-35"
           ln -s "$SDK_ROOT/platforms/android-35/android.jar" "$RUNNER_TEMP/frp-sdk/android-35/android.jar"
-          FRPC_ANDROID_SDK="$RUNNER_TEMP/frp-sdk" FRPC_ANDROID_BUILD_TOOLS="$SDK_ROOT/build-tools/35.0.0" bash build.sh
+          FRPC_ANDROID_SDK="$RUNNER_TEMP/frp-sdk" FRPC_ANDROID_BUILD_TOOLS="$SDK_ROOT/build-tools/35.0.0" bash build.sh arm64
+          FRPC_ANDROID_SDK="$RUNNER_TEMP/frp-sdk" FRPC_ANDROID_BUILD_TOOLS="$SDK_ROOT/build-tools/35.0.0" bash build.sh x86_64
       - uses: actions/upload-artifact@v4
         with:
-          name: FRP-Mobile-arm64-test
-          path: dist/FRP-Mobile-arm64.apk
+          name: FRP-Mobile-multiarch-test
+          path: dist/FRP-Mobile-*.apk

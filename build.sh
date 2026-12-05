@@ -15,7 +15,14 @@ mkdir -p "$cache" dist
 chmod 700 "$cache"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/generated" "$work/classes" "$work/dex" "$work/lib/arm64-v8a"
+abi="${1:-arm64}"
+case "$abi" in
+  arm64) android_abi=arm64-v8a ;;
+  x86_64) android_abi=x86_64 ;;
+  *) echo "Unsupported architecture: $abi (arm64, x86_64)" >&2; exit 2 ;;
+esac
+mkdir -p "$work/generated" "$work/classes" "$work/dex" "$work/lib/$android_abi"
+if [[ "$abi" == arm64 ]]; then
 
 frp="$cache/frp_0.72.0_android_arm64.tar.gz"
 if [[ ! -f "$frp" ]]; then
@@ -25,7 +32,16 @@ if [[ ! -f "$frp" ]]; then
   mv "$work/frp.tar.gz" "$frp"
 fi
 printf '%s  %s\n' '096ef4ab7c89ce8893713eaad644fa1b6462ac97d2ae97b5a47890e0780ba3d4' "$frp" | shasum -a 256 -c
-tar -xOf "$frp" frp_0.72.0_android_arm64/frpc > "$work/lib/arm64-v8a/libfrpc.so"
+tar -xOf "$frp" frp_0.72.0_android_arm64/frpc > "$work/lib/$android_abi/libfrpc.so"
+else
+  # Upstream publishes Android ARM64 only. Build x86_64 from its pinned source.
+  source="$work/frp-source"
+  git init -q "$source"
+  git -C "$source" fetch -q --depth 1 https://github.com/fatedier/frp.git bafec21abce5f91ae4a05b4bd19c55543c263128
+  git -C "$source" checkout -q --detach FETCH_HEAD
+  test "$(git -C "$source" rev-parse HEAD)" = bafec21abce5f91ae4a05b4bd19c55543c263128
+  (cd "$source" && CGO_ENABLED=0 GOOS=android GOARCH=amd64 go build -trimpath -ldflags "-s -w" -tags "frpc,noweb" -o "$work/lib/$android_abi/libfrpc.so" ./cmd/frpc)
+fi
 mkdir -p "$work/assets/licenses"
 curl -fLsS --max-time 15 https://raw.githubusercontent.com/fatedier/frp/v0.72.0/LICENSE \
   -o "$work/assets/licenses/frp-Apache-2.0.txt"
@@ -38,7 +54,7 @@ curl -fLsS --max-time 15 https://raw.githubusercontent.com/fatedier/frp/v0.72.0/
 "$JAVA_HOME/bin/jar" cf "$work/classes.jar" -C "$work/classes" .
 "$tools/d8" --min-api 26 --lib "$platform" --output "$work/dex" "$work/classes.jar"
 (cd "$work/dex" && zip -q "$work/unsigned.apk" classes.dex)
-(cd "$work" && zip -q "$work/unsigned.apk" lib/arm64-v8a/libfrpc.so assets/licenses/frp-Apache-2.0.txt)
+(cd "$work" && zip -q "$work/unsigned.apk" lib/$android_abi/libfrpc.so assets/licenses/frp-Apache-2.0.txt)
 "$tools/zipalign" -P 16 -f 4 "$work/unsigned.apk" "$work/aligned.apk"
 
 sign="$cache/signing"
@@ -52,7 +68,7 @@ if [[ ! -f "$sign/local.p12" ]]; then
   chmod 600 "$sign/local.p12"
 fi
 "$tools/apksigner" sign --ks "$sign/local.p12" --ks-pass "file:$sign/password" \
-  --ks-key-alias frp-mobile --out dist/FRP-Mobile-arm64.apk "$work/aligned.apk"
-"$tools/apksigner" verify --verbose dist/FRP-Mobile-arm64.apk
-"$tools/zipalign" -c -P 16 4 dist/FRP-Mobile-arm64.apk
-shasum -a 256 dist/FRP-Mobile-arm64.apk
+  --ks-key-alias frp-mobile --out dist/FRP-Mobile-$abi.apk "$work/aligned.apk"
+"$tools/apksigner" verify --verbose dist/FRP-Mobile-$abi.apk
+"$tools/zipalign" -c -P 16 4 dist/FRP-Mobile-$abi.apk
+shasum -a 256 dist/FRP-Mobile-$abi.apk

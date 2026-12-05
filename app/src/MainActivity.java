@@ -141,7 +141,7 @@ public final class MainActivity extends Activity {
             current.addView(line, lineParams);
             tunnelType = text("", 15, INK, false);
             add(current, detailRow(R.drawable.ic_link, tunnelType), 8);
-            add(current, detailRow(R.drawable.ic_cube, text("frpc 0.72.0 · ARM64", 13, SUBTLE, false)), 8);
+            add(current, detailRow(R.drawable.ic_cube, text("frpc 0.72.0", 13, SUBTLE, false)), 8);
             current.setOnClickListener(v -> { tab = 1; showHome(); });
             add(page, current, 28);
             updateTunnel();
@@ -250,7 +250,7 @@ public final class MainActivity extends Activity {
         params.leftMargin = dp(12);
         header.addView(title, params);
         add(title, text("FRP Mobile", 24, INK, true), 0);
-        add(title, text("frpc 0.72.0 · ARM64", 13, SUBTLE, false), 3);
+        add(title, text("frpc 0.72.0", 13, SUBTLE, false), 3);
         return header;
     }
 
@@ -412,17 +412,6 @@ public final class MainActivity extends Activity {
         content.setMinLines(14);
         content.setText(toml);
         add(layout, content, 12);
-        Button sample = button(tr("插入通用 STCP 示例"), false);
-        sample.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle(tr("插入示例？"))
-                .setMessage(tr("示例包含占位地址和密钥，请改成自己的信息。"))
-                .setNegativeButton(tr("取消"), null)
-                .setPositiveButton(tr("插入"), (d, w) -> content.setText(
-                        "serverAddr = 'your-server.example'\nserverPort = 7000\nloginFailExit = false\n\n" +
-                        "[[visitors]]\nname = 'my_visitor'\ntype = 'stcp'\nserverName = 'my_service'\n" +
-                        "secretKey = 'replace-me'\nbindAddr = '127.0.0.1'\nbindPort = 9000\n"))
-                .show());
-        add(layout, sample, 10);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(layout);
         AlertDialog dialog = new AlertDialog.Builder(this)

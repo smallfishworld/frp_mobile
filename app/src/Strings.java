@@ -24,7 +24,6 @@ final class Strings {
             case "启动": return "Start";
             case "停止": return "Stop";
             case "启动后显示运行日志。": return "Runtime logs will appear here.";
-            case "官方 frpc 0.72.0  ·  Android ARM64": return "Official frpc 0.72.0  ·  Android ARM64";
             case "隧道状态": return "Tunnel status";
             case "请先添加配置": return "Add a profile first";
             case "配置文件": return "Profiles";
@@ -61,10 +60,6 @@ final class Strings {
             case "取消": return "Cancel";
             case "配置名称": return "Profile name";
             case "输入 frpc TOML": return "Enter frpc TOML";
-            case "插入通用 STCP 示例": return "Insert STCP example";
-            case "插入示例？": return "Insert example?";
-            case "示例包含占位地址和密钥，请改成自己的信息。": return "The example uses placeholder address and key. Replace them with your own values.";
-            case "插入": return "Insert";
             case "新建配置": return "New profile";
             case "编辑配置": return "Edit profile";
             case "校验并保存": return "Validate & save";

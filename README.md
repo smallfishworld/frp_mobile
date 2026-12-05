@@ -4,7 +4,7 @@
 
 ## English
 
-FRP Mobile is a small open-source Android app that runs the **official frpc 0.72.0 Android ARM64 binary**. It lets you manage frpc TOML profiles on your phone without bundling any server, token, password, or tunnel configuration.
+FRP Mobile is a small open-source Android app that runs the **frpc 0.72.0 for Android (official ARM64 binary or x86_64 built from upstream source)**. It lets you manage frpc TOML profiles on your phone without bundling any server, token, password, or tunnel configuration.
 
 ### Features
 
@@ -20,7 +20,7 @@ Fresh installs start with **no profiles**. Upgrading from the earlier single-pro
 ### Getting started
 
 1. Create a profile or import a TOML document.
-2. Replace any example address and key with your own details. The optional STCP template contains placeholders only.
+2. Enter your own server address, credentials and tunnel settings.
 3. Tap **Validate & save**, select the profile, and tap **Start**.
 4. If your device suspends the tunnel when switching apps, allow FRP Mobile to run in the background in the device's battery settings.
 
@@ -33,11 +33,11 @@ Fresh installs start with **no profiles**. Upgrading from the earlier single-pro
 
 ### Build
 
-Android 8.0+ and an ARM64 device are supported. Run `./build.sh` with OpenJDK 17+, Android SDK platform 35, and Android Build Tools 35. By default the script looks under `~/.cache/frpc-mobile/sdk35`. Override `FRPC_ANDROID_SDK`, `FRPC_ANDROID_BUILD_TOOLS`, or `JAVA_HOME` if needed. The script verifies the upstream frp archive SHA-256 and signs `dist/FRP-Mobile-arm64.apk` with a locally generated key outside this repository. Keep that key to install future builds over an existing installation.
+Android 8.0+ on ARM64 and x86_64 is supported. Run `./build.sh arm64` or `./build.sh x86_64` (Go 1.26 is required for x86_64). Run `./build.sh` with OpenJDK 17+, Android SDK platform 35, and Android Build Tools 35. By default the script looks under `~/.cache/frpc-mobile/sdk35`. Override `FRPC_ANDROID_SDK`, `FRPC_ANDROID_BUILD_TOOLS`, or `JAVA_HOME` if needed. For ARM64 the script verifies the upstream frp archive SHA-256; for x86_64 it builds the pinned upstream source with Go and signs `dist/FRP-Mobile-<arch>.apk` with a locally generated key outside this repository. Keep that key to install future builds over an existing installation.
 
 ## 简体中文
 
-FRP Mobile 是一款开源 Android 客户端，内置**官方 frpc 0.72.0 Android ARM64 程序**。可直接在手机上管理 frpc TOML 配置；APK 与仓库均不包含任何服务器地址、令牌、密码或预置隧道。
+FRP Mobile 是一款开源 Android 客户端，内置**frpc 0.72.0 Android 程序（ARM64 官方二进制或基于上游源码构建的 x86_64 版本）**。可直接在手机上管理 frpc TOML 配置；APK 与仓库均不包含任何服务器地址、令牌、密码或预置隧道。
 
 ### 功能
 
@@ -53,7 +53,7 @@ FRP Mobile 是一款开源 Android 客户端，内置**官方 frpc 0.72.0 Androi
 ### 使用方法
 
 1. 在应用中新建配置，或通过系统文件选择器导入 TOML。
-2. 把示例中的地址和密钥替换为自己的信息；STCP 示例仅含占位内容。
+2. 填写自己的服务器地址、密钥及隧道配置。
 3. 点击“校验并保存”，选择配置，再点击“启动”。
 4. 如果切换应用后隧道被暂停，请在手机电池设置中允许 FRP Mobile 后台运行。
 
@@ -66,7 +66,7 @@ FRP Mobile 是一款开源 Android 客户端，内置**官方 frpc 0.72.0 Androi
 
 ### 构建
 
-支持 Android 8.0 及以上的 ARM64 设备。运行 `./build.sh` 需要 OpenJDK 17+、Android SDK Platform 35 和 Build Tools 35。脚本默认从 `~/.cache/frpc-mobile/sdk35` 读取 SDK，也可通过 `FRPC_ANDROID_SDK`、`FRPC_ANDROID_BUILD_TOOLS`、`JAVA_HOME` 指定位置。构建时校验官方 frp 压缩包的 SHA-256，并使用仓库外的本地密钥签名 `dist/FRP-Mobile-arm64.apk`。请保留该签名密钥，以便后续覆盖安装。
+支持 Android 8.0 及以上的 ARM64 和 x86_64 设备。分别运行 `./build.sh arm64` 或 `./build.sh x86_64`（后者需要 Go 1.26）。运行 `./build.sh` 需要 OpenJDK 17+、Android SDK Platform 35 和 Build Tools 35。脚本默认从 `~/.cache/frpc-mobile/sdk35` 读取 SDK，也可通过 `FRPC_ANDROID_SDK`、`FRPC_ANDROID_BUILD_TOOLS`、`JAVA_HOME` 指定位置。ARM64 构建时校验官方 frp 压缩包的 SHA-256，x86_64 从固定版本上游源码编译，并使用仓库外的本地密钥签名 `dist/FRP-Mobile-<arch>.apk`。请保留该签名密钥，以便后续覆盖安装。
 
 ## License / 许可证
 
